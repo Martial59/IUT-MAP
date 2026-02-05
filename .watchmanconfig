@@ -1,1 +1,13 @@
-{}
+{
+  "ignore_dirs": [
+    "node_modules",
+    "android/build",
+    "android/.gradle",
+    "ios/build",
+    ".git",
+    "**/__tests__",
+    "**/*.test.js",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}
