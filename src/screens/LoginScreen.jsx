@@ -31,10 +31,9 @@ export default function LoginScreen(props) {
       setIsLoading(true);
       setTimeout(() => {
         setIsLoading(false);
-        if (props.navigation) {
-          props.navigation('HOME', { userEmail: email });
-        }
+        props.goToHome(email);
       }, 1000);
+      
     }
   };
 
@@ -112,9 +111,11 @@ export default function LoginScreen(props) {
 
             <View style={styles.socialButtons}>
               <TouchableOpacity style={styles.socialButton}>
+                <Image source={{uri: './assets/images/google.png'}} style={styles.logoImage1} />
                 <Text style={styles.socialButtonText}>Google</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.socialButton}>
+                <Image source={{uri: './assets/images/apple.png'}} style={styles.logoImage1} />
                 <Text style={styles.socialButtonText}>Apple</Text>
               </TouchableOpacity>
             </View>
@@ -133,6 +134,11 @@ export default function LoginScreen(props) {
 }
 
 const styles = StyleSheet.create({
+  logoImage1:{
+    width:20,
+    height:20,
+
+  },
   logoImage: {
     width: 150,
     height: 100, // Ajustez selon vos besoins
@@ -288,6 +294,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minWidth: 100,
     alignItems: 'center',
+    flexDirection:'row',
+    gap:10,
   },
   socialButtonText: {
     color: '#2c3e50',

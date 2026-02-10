@@ -60,9 +60,13 @@ export default function SignupScreen(props) {
     }
 
     setIsLoading(true);
+    
     setTimeout(() => {
       setIsLoading(false);
-      Alert.alert('Success', 'Account created successfully!', [
+      props.goToLogin();
+    }, 1500);
+
+    /*Alert.alert('Success', 'Account created successfully!', [
         {
           text: 'OK',
           onPress: () => {
@@ -71,8 +75,7 @@ export default function SignupScreen(props) {
             }
           }
         }
-      ]);
-    }, 1500);
+      ]);*/
   };
 
   return (

@@ -4,19 +4,22 @@ import SignupScreen from "./src/screens/SignupScreen.jsx";
 import HomeScreen from "./src/screens/HomeScreen.jsx";
 
 function App() {
-  const [currentScreen, setCurrentScreen] = useState("login");
+  const [currentScreen, setCurrentScreen] = useState("Login");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   const goToLogin = () => {
-    setCurrentScreen("login");
+    setCurrentScreen("Login");
+    isLoggedIn(false);
   };
 
   const goToSignup = () => {
     setCurrentScreen("signup");
   };
 
-  const goToHome = () => {
+  const goToHome = (email) => {
     setIsLoggedIn(true);
+    setUserEmail(email);
     setCurrentScreen("home");
   };
 
@@ -29,6 +32,8 @@ function App() {
       return <LoginScreen goToSignup={goToSignup} goToHome={goToHome} />;
     case "signup":
       return <SignupScreen goToLogin={goToLogin} />;
+    case "home":
+      return <HomeScreen userEmail={userEmail} goToLogin={goToLogin} />  
     default:
       return <LoginScreen goToSignup={goToSignup} goToHome={goToHome} />;
   }
