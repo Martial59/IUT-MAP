@@ -12,6 +12,9 @@ import {
   Image
 } from 'react-native';
 
+// Ajouter l'import
+import { AuthService } from '../service/api';
+
 export default function LoginScreen(props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,24 +22,65 @@ export default function LoginScreen(props) {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
+  const handleLogin = async () => {
+  if (!email || !password) {
+    window.alert('Error\nPlease fill in all fields');
+    return;
+  }
+  
+  if (!emailRegex.test(email)) {
+    window.alert('Error\nPlease enter a valid email address');
+    return;
+  }
+  
+  setIsLoading(true);
+  
+  try {
+    const response = await AuthService.login(email, password);
+    
+    // Récupérer les infos utilisateur
+    const userEmail = response.user?.email || email;
+    const userName = response.user?.name || response.user?.firstName || 'User';
+    
+    // Utiliser window.confirm au lieu de window.alert
+    const shouldContinue = window.confirm(
+      `Login Successful! ✅\n\nWelcome back ${userName}!\n\nClick OK to continue to Home.`
+    );
+    
+    if (shouldContinue && props.goToHome) {
+      // Passer l'email ou l'utilisateur à la page d'accueil
+      props.goToHome(userEmail);
     }
-    if (!emailRegex.test(email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    } else {
-      setIsLoading(true);
-      setTimeout(() => {
-        setIsLoading(false);
-        props.goToHome(email);
-      }, 1000);
-      
+    
+  } catch (error) {
+    console.error('Login error:', error);
+    
+    let errorMessage = 'Login failed. Please try again.';
+    
+    if (error.response) {
+      switch (error.response.status) {
+        case 401:
+          errorMessage = 'Invalid email or password';
+          break;
+        case 404:
+          errorMessage = 'User not found';
+          break;
+        case 500:
+          errorMessage = 'Server error. Please try again later';
+          break;
+      }
+    } else if (error.request) {
+      errorMessage = 'No response from server. Check your connection';
     }
-  };
+    
+    window.alert('Login Failed\n' + errorMessage);
+    
+  } finally {
+    setIsLoading(false);
+  }
+};
 
+  // Rendu - RESTE EXACTEMENT LE MÊME
   return (
     <SafeAreaView style={styles.safeAreaView}>
       <ScrollView
@@ -137,11 +181,10 @@ const styles = StyleSheet.create({
   logoImage1:{
     width:20,
     height:20,
-
   },
   logoImage: {
     width: 150,
-    height: 100, // Ajustez selon vos besoins
+    height: 100,
     resizeMode: 'contain',
     marginBottom: 10,
   },

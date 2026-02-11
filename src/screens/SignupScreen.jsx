@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  Alert,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
@@ -11,11 +10,13 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Image
 } from 'react-native';
 
+import { AuthService } from '../service/api';
+
 export default function SignupScreen(props) {
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [cPassword, setCPassword] = useState('');
@@ -28,54 +29,99 @@ export default function SignupScreen(props) {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const phoneRegex = /^\+?[0-9]{10,15}$/;
 
-  const handleSignup = () => {
-    if (!name || !email || !password || !cPassword || !phNumber) {
-      Alert.alert('Error', 'Please fill in all fields');
+  const handleSignup = async () => {
+    // Validation de tous les champs
+    if (!firstName || !lastName || !email || !password || !cPassword || !phNumber) {
+      window.alert('Error: Please fill in all fields');
       return;
     }
 
     if (password !== cPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      window.alert('Error: Passwords do not match');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      window.alert('Error: Password must be at least 6 characters');
       return;
     }
 
     if (!emailRegex.test(email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
+      window.alert('Error: Please enter a valid email address');
       return;
     }
 
     if (!phoneRegex.test(phNumber.replace(/\s/g, ''))) {
-      Alert.alert('Error', 'Please enter a valid phone number');
+      window.alert('Error: Please enter a valid phone number');
       return;
     }
 
     if (!checked) {
-      Alert.alert('Error', 'You must agree to the Terms and Privacy Policy');
+      window.alert('Error: You must agree to the Terms and Privacy Policy');
       return;
     }
 
     setIsLoading(true);
     
-    setTimeout(() => {
-      setIsLoading(false);
-      props.goToLogin();
-    }, 1500);
-
-    /*Alert.alert('Success', 'Account created successfully!', [
-        {
-          text: 'OK',
-          onPress: () => {
-            if (props.goToLogin) {
-              props.goToLogin();
-            }
-          }
+    try {
+      // Préparer les données pour l'API
+      const userData = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim().toLowerCase(),
+        password: password,
+        phoneNumber: phNumber.replace(/\s/g, ''),
+        role: 'STUDENT', // Important: en majuscules
+      };
+      
+      console.log('Sending registration data:', userData);
+      
+      // Appel à l'API d'inscription
+      const response = await AuthService.register(userData);
+      
+      // Succès - afficher message et rediriger
+      window.alert(
+        `Account Created Successfully! 🎉\n\nWelcome ${firstName} ${lastName}! Your account has been created.\n\nYou can now log in with your credentials.`
+      );
+      
+      // Rediriger vers la page de connexion
+      if (props.goToLogin) {
+        props.goToLogin();
+      }
+      
+    } catch (error) {
+      console.error('Signup error details:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Messages d'erreur spécifiques
+      let errorMessage = 'Registration failed. Please try again.';
+      
+      if (error.response) {
+        switch (error.response.status) {
+          case 409:
+            errorMessage = 'Email already registered. Please use a different email or login.';
+            break;
+          case 400:
+            errorMessage = error.response.data?.message || 'Invalid data. Please check your inputs.';
+            break;
+          case 422:
+            errorMessage = 'Validation failed. Please check all fields.';
+            break;
+          case 500:
+            errorMessage = 'Server error. Please try again later.';
+            break;
         }
-      ]);*/
+      } else if (error.request) {
+        errorMessage = 'No response from server. Check your internet connection.';
+      } else {
+        errorMessage = error.message || 'Registration failed. Please try again.';
+      }
+      
+      window.alert('Registration Failed\n' + errorMessage);
+      
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -91,21 +137,41 @@ export default function SignupScreen(props) {
         >
           <View style={styles.container}>
             <View style={styles.formCard}>
-                <View style={styles.header}>
-                              <Text style={styles.tagline}>Create Account</Text>
-                </View>
+              <View style={styles.header}>
+                <Text style={styles.tagline}>Create Account</Text>
+              </View>
+              
+              {/* First Name Field */}
               <View style={styles.inputGroup}>
-                <Text style={styles.label}>Full Name</Text>
+                <Text style={styles.label}>First Name</Text>
                 <TextInput
                   style={styles.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Kouasseu Martial"
+                  value={firstName}
+                  onChangeText={setFirstName}
+                  placeholder="Kouasseu"
                   placeholderTextColor="#999"
+                  autoCapitalize="words"
                   editable={!isLoading}
+                  returnKeyType="next"
                 />
               </View>
 
+              {/* Last Name Field */}
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Last Name</Text>
+                <TextInput
+                  style={styles.input}
+                  value={lastName}
+                  onChangeText={setLastName}
+                  placeholder="Martial"
+                  placeholderTextColor="#999"
+                  autoCapitalize="words"
+                  editable={!isLoading}
+                  returnKeyType="next"
+                />
+              </View>
+
+              {/* Email Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Email Address</Text>
                 <TextInput
@@ -116,10 +182,13 @@ export default function SignupScreen(props) {
                   placeholderTextColor="#999"
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
                   editable={!isLoading}
+                  returnKeyType="next"
                 />
               </View>
 
+              {/* Password Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Password</Text>
                 <View style={styles.passwordContainer}>
@@ -131,10 +200,12 @@ export default function SignupScreen(props) {
                     placeholderTextColor="#999"
                     secureTextEntry={!showPassword}
                     editable={!isLoading}
+                    returnKeyType="next"
                   />
                   <TouchableOpacity
                     onPress={() => setShowPassword(!showPassword)}
                     style={styles.eyeIcon}
+                    disabled={isLoading}
                   >
                     <Text style={styles.eyeIconText}>
                       {showPassword ? '🙈' : '👁️'}
@@ -143,6 +214,7 @@ export default function SignupScreen(props) {
                 </View>
               </View>
 
+              {/* Confirm Password Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Confirm Password</Text>
                 <View style={styles.passwordContainer}>
@@ -154,10 +226,12 @@ export default function SignupScreen(props) {
                     placeholderTextColor="#999"
                     secureTextEntry={!showCPassword}
                     editable={!isLoading}
+                    returnKeyType="next"
                   />
                   <TouchableOpacity
                     onPress={() => setShowCPassword(!showCPassword)}
                     style={styles.eyeIcon}
+                    disabled={isLoading}
                   >
                     <Text style={styles.eyeIconText}>
                       {showCPassword ? '🙈' : '👁️'}
@@ -166,16 +240,18 @@ export default function SignupScreen(props) {
                 </View>
               </View>
 
+              {/* Phone Number Field */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Phone Number</Text>
                 <TextInput
                   style={styles.input}
                   value={phNumber}
                   onChangeText={setPhNumber}
-                  placeholder="+237 XXX XXX XXX"
+                  placeholder="+237 656 462 875"
                   placeholderTextColor="#999"
                   keyboardType="phone-pad"
                   editable={!isLoading}
+                  returnKeyType="done"
                 />
               </View>
 
@@ -210,14 +286,18 @@ export default function SignupScreen(props) {
                   <Text style={styles.signupButtonText}>Sign Up</Text>
                 )}
               </TouchableOpacity>
-              <View style={styles.footer}>
-                            <Text style={styles.footerText}>Already have an account? </Text>
-                            <TouchableOpacity onPress={() => props.goToLogin && props.goToLogin()}>
-                              <Text style={styles.loginLink}>Log In</Text>
-                            </TouchableOpacity>
-                          </View>
-            </View>
 
+              {/* Login Link */}
+              <View style={styles.footer}>
+                <Text style={styles.footerText}>Already have an account? </Text>
+                <TouchableOpacity 
+                  onPress={() => props.goToLogin && props.goToLogin()}
+                  disabled={isLoading}
+                >
+                  <Text style={styles.loginLink}>Log In</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -226,12 +306,6 @@ export default function SignupScreen(props) {
 }
 
 const styles = StyleSheet.create({
-    logoImage: {
-      width: 150,
-      height: 100,
-      resizeMode: 'contain',
-      marginBottom: 10,
-    },
   safeAreaView: {
     flex: 1,
     backgroundColor: '#f8f9fa',
@@ -253,29 +327,23 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 0, // Réduit
+    marginBottom: 0,
     marginTop: 0,
     width: '100%',
-  },
-  logo: {
-    fontSize: 30, // Légèrement réduit
-    fontWeight: 'bold',
-    color: '#2c3e50',
-    marginBottom: 6,
   },
   tagline: {
     fontSize: 30,
     color: '#00000',
     textAlign: 'center',
-    fontWeight:'bold',
-    marginBottom:20
+    fontWeight: 'bold',
+    marginBottom: 20
   },
   formCard: {
     backgroundColor: 'white',
     borderRadius: 12,
-    padding: 50, // Réduit
+    padding: 50,
     width: '100%',
-    minHeight:'700',
+    minHeight: '700',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -287,14 +355,14 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   inputGroup: {
-    marginBottom: 18, // Réduit
+    marginBottom: 18,
     width: '100%',
   },
   label: {
     fontSize: 14,
     fontWeight: '650',
     color: '#2c3e50',
-    marginBottom: 20,
+    marginBottom: 8, // Réduit de 20 à 8 pour plus d'espace
   },
   input: {
     backgroundColor: '#f8f9fa',
@@ -324,7 +392,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   termsContainer: {
-    marginTop: 100,
+    marginTop: 25, // Réduit de 100 à 25 pour compenser les champs supplémentaires
     marginBottom: 20,
     width: '100%',
   },
@@ -370,6 +438,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
+    marginTop: 10,
   },
   buttonDisabled: {
     backgroundColor: '#95a5a6',
@@ -384,7 +453,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 15,
-    marginTop: 10,
+    marginTop: 20,
     width: '100%',
   },
   footerText: {
@@ -396,38 +465,5 @@ const styles = StyleSheet.create({
     color: '#FFA500',
     fontWeight: 'bold',
     marginLeft: 5,
-  },
-  socialContainer: {
-    alignItems: 'center',
-    width: '100%',
-    marginTop: 15,
-    marginBottom: 30,
-  },
-  socialText: {
-    fontSize: 15,
-    color: '#7f8c8d',
-    marginBottom: 15,
-  },
-  socialButtons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 15,
-    width: '100%',
-  },
-  socialButton: {
-    flex: 1,
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 50,
-  },
-  socialButtonText: {
-    color: '#2c3e50',
-    fontSize: 15,
-    fontWeight: '600',
   },
 });

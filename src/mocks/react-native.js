@@ -23,3 +23,4 @@ export const useWindowDimensions = RNWeb.useWindowDimensions;
 export const KeyboardAvoidingView = RNWeb.KeyboardAvoidingView;
 export const StatusBar = RNWeb.StatusBar;
 export const ActivityIndicator = RNWeb.ActivityIndicator;
+export const FlatList = RNWeb.FlatList;
